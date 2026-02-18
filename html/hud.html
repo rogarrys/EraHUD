@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <meta charset="UTF-8">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: transparent;
+            overflow: hidden;
+            -webkit-user-select: none;
+            color: #fff;
+        }
+
+        #hud {
+            position: fixed;
+            bottom: 30px;
+            left: 30px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            opacity: 0;
+            transform: translateX(-20px);
+            transition: all 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        #hud.visible {
+            opacity: 1;
+            transform: translateX(0);
+        }
+
+        /* ── GLASS WIDGET BASE ── */
+        .widget {
+            background: rgba(15, 23, 42, 0.75);
+            backdrop-filter: blur(20px) saturate(180%);
+            -webkit-backdrop-filter: blur(20px) saturate(180%);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 14px;
+            box-shadow:
+                0 8px 32px rgba(0, 0, 0, 0.25),
+                inset 0 0 0 1px rgba(255, 255, 255, 0.03);
+            display: flex;
+            align-items: center;
+            padding: 12px 18px;
+            gap: 16px;
+            width: fit-content;
+            min-width: 240px;
+            transition: transform 0.3s ease;
+        }
+
+        .widget:hover {
+            transform: translateY(-2px) scale(1.01);
+            border-color: rgba(255, 255, 255, 0.15);
+        }
+
+        /* ── STATS SECTION ── */
+        #stats-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .stat-bar-container {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .stat-info {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+        }
+
+        .stat-label {
+            font-size: 10px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            color: rgba(255, 255, 255, 0.4);
+        }
+
+        .stat-value {
+            font-size: 12px;
+            font-weight: 700;
+            color: rgba(255, 255, 255, 0.9);
+        }
+
+        .bar-bg {
+            width: 100%;
+            height: 4px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 99px;
+            overflow: hidden;
+        }
+
+        .bar-fill {
+            height: 100%;
+            width: 0%;
+            border-radius: 99px;
+            transition: width 1s cubic-bezier(0.16, 1, 0.3, 1);
+            position: relative;
+        }
+
+        .bar-fill::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+            animation: shine 3s infinite linear;
+        }
+
+        @keyframes shine {
+            0% {
+                transform: translateX(-100%);
+            }
+
+            100% {
+                transform: translateX(100%);
+            }
+        }
+
+        /* COLORS */
+        .fill-hp {
+            background: linear-gradient(90deg, #ff4d4d, #ff8080);
+            box-shadow: 0 0 10px rgba(255, 77, 77, 0.3);
+        }
+
+        .fill-ar {
+            background: linear-gradient(90deg, #3399ff, #80bfff);
+            box-shadow: 0 0 10px rgba(51, 153, 255, 0.3);
+        }
+
+        .fill-food {
+            background: linear-gradient(90deg, #ffa366, #ffcc99);
+            box-shadow: 0 0 10px rgba(255, 163, 102, 0.3);
+        }
+
+        /* ── INFO SECTION ── */
+        .info-widget {
+            padding: 10px 20px;
+        }
+
+        .info-item {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        .info-item+.info-item {
+            padding-left: 20px;
+            margin-left: 20px;
+            border-left: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .info-label {
+            font-size: 9px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.12em;
+            color: rgba(255, 255, 255, 0.3);
+        }
+
+        .info-value {
+            font-size: 15px;
+            font-weight: 700;
+            color: #fff;
+            letter-spacing: -0.01em;
+        }
+
+        .money-val {
+            color: #4ade80;
+            font-weight: 800;
+        }
+
+        /* ── ICON BASE ── */
+        .icon-circle {
+            width: 32px;
+            height: 32px;
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.07);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .icon-svg {
+            width: 16px;
+            height: 16px;
+            fill: rgba(255, 255, 255, 0.6);
+        }
+
+        /* Danger pulse */
+        @keyframes pulse-red {
+            0% {
+                box-shadow: 0 8px 32px rgba(0, 0, 0, 0.25);
+            }
+
+            50% {
+                box-shadow: 0 8px 32px rgba(255, 77, 77, 0.2), 0 0 15px rgba(255, 77, 77, 0.1);
+            }
+
+            100% {
+                box-shadow: 0 8px 32px rgba(0, 0, 0, 0.25);
+            }
+        }
+
+        .danger-widget {
+            animation: pulse-red 1.5s infinite ease-in-out;
+            border-color: rgba(255, 77, 77, 0.3);
+        }
+    </style>
+</head>
+
+<body>
+
+    <div id="hud">
+        <!-- Stats Panel -->
+        <div id="stats-panel">
+            <!-- HP Widget -->
+            <div class="widget" id="hp-widget">
+                <div class="icon-circle">
+                    <svg class="icon-svg" viewBox="0 0 24 24">
+                        <path
+                            d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
+                    </svg>
+                </div>
+                <div class="stat-bar-container">
+                    <div class="stat-info">
+                        <span class="stat-label">Santé</span>
+                        <span class="stat-value" id="hp-val">100</span>
+                    </div>
+                    <div class="bar-bg">
+                        <div class="bar-fill fill-hp" id="hp-fill"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Armor Widget -->
+            <div class="widget" id="ar-widget" style="display:none">
+                <div class="icon-circle">
+                    <svg class="icon-svg" viewBox="0 0 24 24">
+                        <path
+                            d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm0 10.99h7c-.53 4.12-3.28 7.79-7 8.94V12H5V6.3l7-3.11v8.8z" />
+                    </svg>
+                </div>
+                <div class="stat-bar-container">
+                    <div class="stat-info">
+                        <span class="stat-label">Armure</span>
+                        <span class="stat-value" id="ar-val">0</span>
+                    </div>
+                    <div class="bar-bg">
+                        <div class="bar-fill fill-ar" id="ar-fill"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Food Widget -->
+            <div class="widget" id="food-widget" style="display:none">
+                <div class="icon-circle">
+                    <svg class="icon-svg" viewBox="0 0 24 24">
+                        <path
+                            d="M11 9H9V2H7v7H5V2H3v7c0 2.12 1.66 3.84 3.75 3.97V22h2.5v-9.03C11.34 12.84 13 11.12 13 9V2h-2v7zm5-3v8h2.5v8H21V2c-2.76 0-5 2.24-5 4z" />
+                    </svg>
+                </div>
+                <div class="stat-bar-container">
+                    <div class="stat-info">
+                        <span class="stat-label">Faim</span>
+                        <span class="stat-value" id="food-val">100</span>
+                    </div>
+                    <div class="bar-bg">
+                        <div class="bar-fill fill-food" id="food-fill"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="widget info-widget">
+            <div class="info-item">
+                <span class="info-label" id="job-label">Entreprise</span>
+                <span class="info-value" id="job-val">Citoyen</span>
+            </div>
+            <div class="info-item">
+                <span class="info-label">Argent</span>
+                <span class="info-value money-val" id="money-val">$0</span>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const el = {
+            hud: document.getElementById('hud'),
+            hpWidget: document.getElementById('hp-widget'),
+            hpFill: document.getElementById('hp-fill'),
+            hpVal: document.getElementById('hp-val'),
+            arWidget: document.getElementById('ar-widget'),
+            arFill: document.getElementById('ar-fill'),
+            arVal: document.getElementById('ar-val'),
+            foodWidget: document.getElementById('food-widget'),
+            foodFill: document.getElementById('food-fill'),
+            foodVal: document.getElementById('food-val'),
+            money: document.getElementById('money-val'),
+            jobLabel: document.getElementById('job-label'),
+            jobVal: document.getElementById('job-val'),
+        };
+
+        function updateHUD(data) {
+            el.hud.classList.add('visible');
+
+            // HP
+            const hp = Math.max(0, Math.min(100, data.hp ?? 100));
+            el.hpVal.innerText = hp;
+            el.hpFill.style.width = hp + '%';
+
+            if (hp <= 25) {
+                el.hpWidget.classList.add('danger-widget');
+            } else {
+                el.hpWidget.classList.remove('danger-widget');
+            }
+
+            // Armor
+            if (data.ar > 0) {
+                el.arWidget.style.display = 'flex';
+                el.arVal.innerText = data.ar;
+                el.arFill.style.width = Math.min(100, data.ar) + '%';
+            } else {
+                el.arWidget.style.display = 'none';
+            }
+
+            // Food
+            if (data.food != null && data.food < 100) {
+                el.foodWidget.style.display = 'flex';
+                const f = Math.round(Math.max(0, Math.min(100, data.food)));
+                el.foodVal.innerText = f;
+                el.foodFill.style.width = f + '%';
+            } else {
+                el.foodWidget.style.display = 'none';
+            }
+
+            // Money
+            el.money.innerText = '$' + (data.money ?? 0).toLocaleString();
+
+            // Job / Company
+            if (data.company && data.company !== "") {
+                el.jobLabel.innerText = 'Entreprise';
+                el.jobVal.innerText = data.company;
+            } else {
+                el.jobLabel.innerText = 'Métier';
+                el.jobVal.innerText = data.job ?? 'Citoyen';
+            }
+        }
+    </script>
+</body>
+
+</html>
